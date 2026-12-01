@@ -4,7 +4,7 @@ namespace AdventOfCode2026.Tests;
 
 public sealed class Day01Tests
 {
-    [Theory(Skip  = "Dodaj dane przykładowe i oczekiwany wynik.")]
+    [Theory]
     [InlineData("Day01/Day01.in", 0L)]
     public void Part1_ReturnsExpectedAnswer(string inputPath, long expected)
     {
