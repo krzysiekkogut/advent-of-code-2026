@@ -5,7 +5,7 @@ namespace AdventOfCode2026.Tests;
 public sealed class Day01Tests
 {
     [Theory]
-    [InlineData("Day01/Day01.in", 0L)]
+    [InlineData("Day01/Day01.in", 128108430L)]
     public void Part1_ReturnsExpectedAnswer(string inputPath, long expected)
     {
         var day = new Day01();
@@ -13,8 +13,8 @@ public sealed class Day01Tests
         Assert.Equal(expected, day.SolvePart1(inputPath));
     }
 
-    [Theory(Skip = "Dodaj dane przykładowe i oczekiwany wynik.")]
-    [InlineData("Day01/Day01.in", 0L)]
+    [Theory]
+    [InlineData("Day01/Day01.in", 511511116L)]
     public void Part2_ReturnsExpectedAnswer(string inputPath, long expected)
     {
         var day = new Day01();
