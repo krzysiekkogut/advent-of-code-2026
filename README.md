@@ -10,4 +10,4 @@ dotnet test
 
 Dla konkretnego dnia użyj np. `dotnet test --filter FullyQualifiedName~Day01Tests`.
 
-W testach dnia 1 zastąp przykładowe wartości w `InlineData` danymi z zadania i oczekiwanym wynikiem, a następnie usuń `Skip`. Każdy test przekazuje wejście bezpośrednio do metody rozwiązującej wybraną część.
+W testach dnia 1 zastąp przykładowe wartości w `InlineData` ścieżką do pliku wejściowego i oczekiwanym wynikiem, a następnie usuń `Skip`. Ścieżki względne są rozwiązywane względem katalogu wyjściowego testów. Domyślny plik Day01/Day01.in jest kopiowany tam podczas kompilacji.

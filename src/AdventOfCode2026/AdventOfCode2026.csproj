@@ -4,4 +4,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="Day01/Day01.in" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
