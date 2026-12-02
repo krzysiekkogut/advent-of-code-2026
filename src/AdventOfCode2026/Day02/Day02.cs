@@ -40,6 +40,21 @@ public sealed class Day02
         return 0L;
     }
 
+    private static int GetDistance(int position, int index)
+    {
+        if (index == position)
+        {
+            return Pattern.Length;
+        }
+        
+        if (index > position)
+        {
+            return index - position;
+        }
+        
+        return Pattern.Length - position + index;
+    }
+
     private static string ReadInput(string inputPath)
     {
         return File.ReadAllText(Path.GetFullPath(inputPath, AppContext.BaseDirectory));
