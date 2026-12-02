@@ -13,8 +13,8 @@ public sealed class Day02Tests
         Assert.Equal(expected, day.SolvePart1(inputPath));
     }
 
-    [Theory(Skip = "Dodaj dane wejściowe i oczekiwany wynik.")]
-    [InlineData("Day02/Day02.in", 0L)]
+    [Theory]
+    [InlineData("Day02/Day02.in", 5995L)]
     public void Part2_ReturnsExpectedAnswer(string inputPath, long expected)
     {
         var day = new Day02();

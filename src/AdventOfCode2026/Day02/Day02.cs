@@ -15,19 +15,7 @@ public sealed class Day02
         foreach (char c in input.Trim())
         {
             var index = Pattern.IndexOf(c);
-            if (index == position)
-            {
-                distance += Pattern.Length;
-            }
-            else if (index > position)
-            {
-                distance += index - position;
-            }
-            else
-            {
-                distance += Pattern.Length - position + index;
-            }
-
+            distance += GetDistance(position, index);
             position = index;
         }
 
@@ -36,8 +24,26 @@ public sealed class Day02
 
     public long SolvePart2(string inputPath = DefaultInputPath)
     {
-        string input = ReadInput(inputPath);
-        return 0L;
+        string input = ReadInput(inputPath).Trim();
+        var availableInsrtuctions = input.GroupBy(c => c).ToDictionary(g => g.Key, g => g.Count());
+        int distance = 0;
+        int position = 0;
+        
+        while (availableInsrtuctions.Count > 0)
+        {
+            var nextInstruction = GetMaxInstruction(availableInsrtuctions, position);
+            var index = Pattern.IndexOf(nextInstruction);
+            distance += GetDistance(position, index);
+
+            position = index;
+            availableInsrtuctions[nextInstruction]--;
+            if (availableInsrtuctions[nextInstruction] == 0)
+            {
+                availableInsrtuctions.Remove(nextInstruction);
+            }
+        }
+
+        return distance;
     }
 
     private static int GetDistance(int position, int index)
@@ -53,6 +59,19 @@ public sealed class Day02
         }
         
         return Pattern.Length - position + index;
+    }
+
+    private static char GetMaxInstruction(Dictionary<char, int> availableInstructions, int position)
+    {
+        if (availableInstructions.ContainsKey(Pattern[position]))
+        {
+            return Pattern[position];
+        }
+
+        return availableInstructions
+            .OrderByDescending(kv => GetDistance(position, Pattern.IndexOf(kv.Key)))
+            .First()
+            .Key;
     }
 
     private static string ReadInput(string inputPath)
