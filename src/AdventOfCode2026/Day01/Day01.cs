@@ -4,13 +4,13 @@ public sealed class Day01
 {
     private const string DefaultInputPath = "Day01/Day01.in";
 
-    public long SolvePart1(string inputPath = DefaultInputPath)
+    public int SolvePart1(string inputPath = DefaultInputPath)
     {
-        var counters = new Dictionary<long, long>();
+        var counters = new Dictionary<int, int>();
 
         foreach (var line in File.ReadLines(ResolveInputPath(inputPath)))
         {
-            if (long.TryParse(line, out long number))
+            if (int.TryParse(line, out int number))
             {
                 if (!counters.ContainsKey(number))
                 {
@@ -25,17 +25,17 @@ public sealed class Day01
             .OrderByDescending(kvp => kvp.Value)
             .Take(3)
             .Select(kvp => kvp.Key)
-            .Aggregate(1L, (acc, x) => acc * x);
+            .Aggregate(1, (acc, x) => acc * x);
     }
 
-    public long SolvePart2(string inputPath = DefaultInputPath)
+    public int SolvePart2(string inputPath = DefaultInputPath)
     {
 
-        var counters = new Dictionary<long, long>();
+        var counters = new Dictionary<int, int>();
 
         foreach (var line in File.ReadLines(ResolveInputPath(inputPath)))
         {
-            if (long.TryParse(line, out long number))
+            if (int.TryParse(line, out int number))
             {
                 if (!counters.ContainsKey(number))
                 {
@@ -50,7 +50,7 @@ public sealed class Day01
             .OrderBy(kvp => kvp.Value)
             .Take(3)
             .Select(kvp => kvp.Key)
-            .Aggregate(1L, (acc, x) => acc * x);
+            .Aggregate(1, (acc, x) => acc * x);
     }
 
     private static string ResolveInputPath(string inputPath)

@@ -4,13 +4,13 @@ public sealed class Day04
 {
     private const string DefaultInputPath = "Day04/Day04.in";
 
-    public long SolvePart1(string inputPath = DefaultInputPath)
+    public int SolvePart1(string inputPath = DefaultInputPath)
     {
         var input = File.ReadAllLines(inputPath);
         return input.Sum(line => CalculateMinInstructionsForLine(line));
     }
 
-    private long CalculateMinInstructionsForLine(string line)
+    private int CalculateMinInstructionsForLine(string line)
     {
         for (int candidate = 1; candidate <= line.Length; candidate++)
         {
@@ -51,7 +51,7 @@ public sealed class Day04
         return true;
     }
 
-    public long SolvePart2(string inputPath = DefaultInputPath)
+    public int SolvePart2(string inputPath = DefaultInputPath)
     {
         var input = string.Join("", File.ReadAllLines(inputPath));
         return CalculateMinInstructionsForLine(input);

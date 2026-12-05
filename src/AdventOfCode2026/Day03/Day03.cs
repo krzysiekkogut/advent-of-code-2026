@@ -7,11 +7,11 @@ public sealed class Day03
     private const char Tree = '#';
     private const char Ground = '.';
 
-    public long SolvePart1(string inputPath = DefaultInputPath)
+    public int SolvePart1(string inputPath = DefaultInputPath)
     {
         char[][] map = [.. File.ReadAllLines(inputPath).Select(line => line.ToCharArray())];
 
-        long squareCount = 0;
+        int squareCount = 0;
         for (int size = 1; size <= map.Length; size++)
         {
             squareCount += CountSquaresOfSize(map, size);
@@ -20,9 +20,9 @@ public sealed class Day03
         return squareCount;
     }
 
-    private static long CountSquaresOfSize(char[][] map, int size, bool includeRotated = false)
+    private static int CountSquaresOfSize(char[][] map, int size, bool includeRotated = false)
     {
-        long count = 0;
+        int count = 0;
         for (int row = 0; row < map.Length - size; row++)
         {
             for (int col = 0; col < map[row].Length - size; col++)
@@ -53,11 +53,11 @@ public sealed class Day03
                 map[startRow + size + rotation][startCol + size - rotation] == Tree;
     }
 
-    public long SolvePart2(string inputPath = DefaultInputPath)
+    public int SolvePart2(string inputPath = DefaultInputPath)
     {
         char[][] map = [.. File.ReadAllLines(inputPath).Select(line => line.ToCharArray())];
 
-        long squareCount = 0;
+        int squareCount = 0;
         for (int size = 1; size <= map.Length; size++)
         {
             squareCount += CountSquaresOfSize(map, size, true);

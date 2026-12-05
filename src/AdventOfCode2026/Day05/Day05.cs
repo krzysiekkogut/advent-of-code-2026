@@ -3,16 +3,15 @@ namespace AdventOfCode2026;
 public sealed class Day05
 {
     private const string DefaultInputPath = "Day05/Day05.in";
-    private List<IOperation> _operations;
 
-    public long SolvePart1(string inputPath = DefaultInputPath)
+    public int SolvePart1(string inputPath = DefaultInputPath)
     {
-        _operations = ReadOperationsFromFile(inputPath);
+        var operations = ReadOperationsFromFile(inputPath);
 
-        var possibleResults = new HashSet<string> { "0" };
+        var possibleResults = new HashSet<int> { 0 };
 
-        var queue = new Queue<(string Value, int Steps)>();
-        queue.Enqueue(("0", 0));
+        var queue = new Queue<(int Value, int Steps)>();
+        queue.Enqueue((0, 0));
         while (queue.TryDequeue(out var current))
         {
             if (current.Steps >= 3)
@@ -20,7 +19,7 @@ public sealed class Day05
                 continue;
             }
 
-            foreach (var operation in _operations)
+            foreach (var operation in operations)
             {
                 var result = operation.Execute(current.Value);
                 if (possibleResults.Add(result))
@@ -30,30 +29,30 @@ public sealed class Day05
             }
         }
 
-        return possibleResults.Sum(s => long.Parse(s));
+        return possibleResults.Sum(s => s);
     }
 
-    public long SolvePart2(string inputPath = DefaultInputPath)
+    public int SolvePart2(string inputPath = DefaultInputPath)
     {
-        _operations = ReadOperationsFromFile(inputPath);
+        var operations = ReadOperationsFromFile(inputPath);
 
-        var possibleResults = new HashSet<string> { "0" };
+        var possibleResults = new HashSet<int> { 0 };
 
-        var queue = new Queue<string>();
-        queue.Enqueue("0");
+        var queue = new Queue<int>();
+        queue.Enqueue(0);
         while (queue.TryDequeue(out var current))
         {
-            foreach (var operation in _operations)
+            foreach (var operation in operations)
             {
                 var result = operation.Execute(current);
-                if (result.Length <= 4 && possibleResults.Add(result))
+                if (result <= 9999 && possibleResults.Add(result))
                 {
                     queue.Enqueue(result);
                 }
             }
         }
 
-        return possibleResults.Sum(s => long.Parse(s));
+        return possibleResults.Sum(s => s);
     }
 
 

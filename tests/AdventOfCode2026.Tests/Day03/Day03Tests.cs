@@ -5,8 +5,8 @@ namespace AdventOfCode2026.Tests;
 public sealed class Day03Tests
 {
     [Theory]
-    [InlineData("Day03/Day03.in", 336L)]
-    public void Part1_ReturnsExpectedAnswer(string inputPath, long expected)
+    [InlineData("Day03/Day03.in", 336)]
+    public void Part1_ReturnsExpectedAnswer(string inputPath, int expected)
     {
         var day = new Day03();
 
@@ -14,8 +14,8 @@ public sealed class Day03Tests
     }
 
     [Theory]
-    [InlineData("Day03/Day03.in", 1548L)]
-    public void Part2_ReturnsExpectedAnswer(string inputPath, long expected)
+    [InlineData("Day03/Day03.in", 1548)]
+    public void Part2_ReturnsExpectedAnswer(string inputPath, int expected)
     {
         var day = new Day03();
 
