@@ -11,14 +11,23 @@ public sealed class Day05
 
         var possibleResults = new HashSet<string> { "0" };
         
-        foreach (var opSet in GenerateOperationsCombinationsUpToLength(3))
+        var queue = new Queue<(string Value, int Steps)>();
+        queue.Enqueue(("0", 0));
+        while (queue.TryDequeue(out var current))
         {
-            string state = "0";
-            foreach (var op in opSet)
+            if (current.Steps >= 3)
             {
-                state = op.Execute(state);
+                continue;
             }
-            possibleResults.Add(state);
+
+            foreach (var operation in _operations)
+            {
+                var result = operation.Execute(current.Value);
+                if (possibleResults.Add(result))
+                {
+                    queue.Enqueue((result, current.Steps + 1));
+                }
+            }
         }
 
         return possibleResults.Sum(s => long.Parse(s));
@@ -64,44 +73,5 @@ public sealed class Day05
 
                 return new Append(int.Parse(instruction)) as IOperation;
             })];
-    }
-
-    private IEnumerable<IEnumerable<IOperation>> GenerateOperationsCombinationsUpToLength(int maxLength)
-    {
-        for (int length = 1; length <= maxLength; length++)
-        {
-            foreach (var combination in GetCombinations(length))
-            {
-                yield return combination;
-            }
-        }
-    }
-
-    private List<List<IOperation>> GetCombinations(int length)
-    {
-        return [.. GetCombinationsRecursive(length, [])];
-    }
-
-    private IEnumerable<List<IOperation>> GetCombinationsRecursive(
-        int length,
-        List<IOperation> currentCombination)
-    {
-        if (currentCombination.Count == length)
-        {
-            yield return new List<IOperation>(currentCombination);
-            yield break;
-        }
-
-        for (int i = 0; i < _operations.Count; i++)
-        {
-            currentCombination.Add(_operations[i]);
-         
-            foreach (var combination in GetCombinationsRecursive(length, currentCombination))
-            {
-                yield return combination;
-            }
-         
-            currentCombination.RemoveAt(currentCombination.Count - 1);
-        }
     }
 }
