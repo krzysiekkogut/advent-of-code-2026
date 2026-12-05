@@ -10,7 +10,7 @@ public sealed class Day05
         _operations = ReadOperationsFromFile(inputPath);
 
         var possibleResults = new HashSet<string> { "0" };
-        
+
         var queue = new Queue<(string Value, int Steps)>();
         queue.Enqueue(("0", 0));
         while (queue.TryDequeue(out var current))
@@ -35,8 +35,27 @@ public sealed class Day05
 
     public long SolvePart2(string inputPath = DefaultInputPath)
     {
-        throw new NotImplementedException();
+        _operations = ReadOperationsFromFile(inputPath);
+
+        var possibleResults = new HashSet<string> { "0" };
+
+        var queue = new Queue<string>();
+        queue.Enqueue("0");
+        while (queue.TryDequeue(out var current))
+        {
+            foreach (var operation in _operations)
+            {
+                var result = operation.Execute(current);
+                if (result.Length <= 4 && possibleResults.Add(result))
+                {
+                    queue.Enqueue(result);
+                }
+            }
+        }
+
+        return possibleResults.Sum(s => long.Parse(s));
     }
+
 
     private List<IOperation> ReadOperationsFromFile(string inputPath)
     {
