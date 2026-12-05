@@ -76,7 +76,6 @@ public sealed class Day05
     private IEnumerable<List<IOperation>> GetCombinationsRecursive(
         List<IOperation> operations,
         int length,
-        // int index,
         List<IOperation> currentCombination)
     {
         if (currentCombination.Count == length)
