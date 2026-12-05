@@ -3,10 +3,35 @@ namespace AdventOfCode2026;
 public sealed class Day05
 {
     private const string DefaultInputPath = "Day05/Day05.in";
+    private List<IOperation> _operations;
 
     public long SolvePart1(string inputPath = DefaultInputPath)
     {
-        var operations = File.ReadAllText(inputPath).Trim()
+        _operations = ReadOperationsFromFile(inputPath);
+
+        var possibleResults = new HashSet<string> { "0" };
+        
+        foreach (var opSet in GenerateOperationsCombinationsUpToLength(3))
+        {
+            string state = "0";
+            foreach (var op in opSet)
+            {
+                state = op.Execute(state);
+            }
+            possibleResults.Add(state);
+        }
+
+        return possibleResults.Sum(s => long.Parse(s));
+    }
+
+    public long SolvePart2(string inputPath = DefaultInputPath)
+    {
+        throw new NotImplementedException();
+    }
+
+    private List<IOperation> ReadOperationsFromFile(string inputPath)
+    {
+        return [.. File.ReadAllText(inputPath).Trim()
             .Split(" ")
             .Select(instruction => instruction[1..^1])
             .Select(instruction =>
@@ -38,43 +63,26 @@ public sealed class Day05
                 }
 
                 return new Append(int.Parse(instruction)) as IOperation;
-            })
-            .ToList();
-
-
-        var possibleResults = new HashSet<string> { "0" };
-        
-        foreach (var opSet in GenerateOperationsCombinationsUpToLength(operations, 3))
-        {
-            string state = "0";
-            foreach (var op in opSet)
-            {
-                state = op.Execute(state);
-            }
-            possibleResults.Add(state);
-        }
-
-        return possibleResults.Sum(s => long.Parse(s));
+            })];
     }
 
-    private IEnumerable<IEnumerable<IOperation>> GenerateOperationsCombinationsUpToLength(List<IOperation> operations, int maxLength)
+    private IEnumerable<IEnumerable<IOperation>> GenerateOperationsCombinationsUpToLength(int maxLength)
     {
         for (int length = 1; length <= maxLength; length++)
         {
-            foreach (var combination in GetCombinations(operations, length))
+            foreach (var combination in GetCombinations(length))
             {
                 yield return combination;
             }
         }
     }
 
-    private List<List<IOperation>> GetCombinations(List<IOperation> operations, int length)
+    private List<List<IOperation>> GetCombinations(int length)
     {
-        return [.. GetCombinationsRecursive(operations, length, [])];
+        return [.. GetCombinationsRecursive(length, [])];
     }
 
     private IEnumerable<List<IOperation>> GetCombinationsRecursive(
-        List<IOperation> operations,
         int length,
         List<IOperation> currentCombination)
     {
@@ -84,21 +92,16 @@ public sealed class Day05
             yield break;
         }
 
-        for (int i = 0; i < operations.Count; i++)
+        for (int i = 0; i < _operations.Count; i++)
         {
-            currentCombination.Add(operations[i]);
+            currentCombination.Add(_operations[i]);
          
-            foreach (var combination in GetCombinationsRecursive(operations, length, currentCombination))
+            foreach (var combination in GetCombinationsRecursive(length, currentCombination))
             {
                 yield return combination;
             }
          
             currentCombination.RemoveAt(currentCombination.Count - 1);
         }
-    }
-
-    public long SolvePart2(string inputPath = DefaultInputPath)
-    {
-        throw new NotImplementedException();
     }
 }
