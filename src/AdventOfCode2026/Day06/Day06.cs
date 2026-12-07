@@ -114,49 +114,59 @@ public sealed class Day06
 
         var squareSize = topRightCorner.DepthFromTopLeft;
 
-        (int x, int y) desiredLight1 = (47, 30);
-        (int x, int y) desiredLight2 = (29, 59);
-        (int x, int y) desiredLight3 = (56, 35);
+        var desiredLight1 = new Coordinates(47, 30);
+        var desiredLight2 = new Coordinates(29, 59);
+        var desiredLight3 = new Coordinates(56, 35);
+
+        var light1 = GetCoordinates(graph[1]);
+        var light2 = GetCoordinates(graph[2]);
+        var light3 = GetCoordinates(graph[3]);
+        var target = GetCoordinates(graph[2026]);
 
         foreach (var symmetry in GetSymmetries())
         {
-            var light1Transformed = symmetry(GetCoordinates(graph[1]));
-            var light2Transformed = symmetry(GetCoordinates(graph[2]));
-            var light3Transformed = symmetry(GetCoordinates(graph[3]));
-
-            if (light1Transformed.x - light2Transformed.x == desiredLight1.x - desiredLight2.x &&
-                light1Transformed.y - light2Transformed.y == desiredLight1.y - desiredLight2.y &&
-                light1Transformed.x - light3Transformed.x == desiredLight1.x - desiredLight3.x &&
-                light1Transformed.y - light3Transformed.y == desiredLight1.y - desiredLight3.y)
+            var translation = desiredLight1 - symmetry(light1);
+            if (MatchesOrientation(symmetry, translation))
             {
-                return Translate(
-                    symmetry(GetCoordinates(graph[2026])),
-                    desiredLight1.x - light1Transformed.x,
-                    desiredLight1.y - light1Transformed.y);
+                var result = symmetry(target) + translation;
+                return (result.X, result.Y);
             }
         }
 
         throw new InvalidOperationException("Cannot calculate solution for given input file.");
 
-        (int x, int y) GetCoordinates(Node node)
+        bool MatchesOrientation(Func<Coordinates, Coordinates> symmetry, Coordinates translation)
         {
-            return ((node.DepthFromTopLeft + node.DepthFromTopRight - squareSize) / 2,
-                    (node.DepthFromTopLeft - node.DepthFromTopRight + squareSize) / 2);
+            return symmetry(light2) + translation == desiredLight2 &&
+                   symmetry(light3) + translation == desiredLight3;
+        }
+
+        Coordinates GetCoordinates(Node node)
+        {
+            return new(
+                (node.DepthFromTopLeft + node.DepthFromTopRight - squareSize) / 2,
+                (node.DepthFromTopLeft - node.DepthFromTopRight + squareSize) / 2);
         }
     }
 
-    private static IEnumerable<Func<(int x, int y), (int x, int y)>> GetSymmetries()
+    private static IEnumerable<Func<Coordinates, Coordinates>> GetSymmetries()
     {
-        yield return static coordinates => (coordinates.x, coordinates.y); // Identity
-        yield return static coordinates => (-coordinates.y, coordinates.x); // 90 deg
-        yield return static coordinates => (-coordinates.x, -coordinates.y); // 180 deg
-        yield return static coordinates => (coordinates.y, -coordinates.x); // 270 deg
-        yield return static coordinates => (-coordinates.x, coordinates.y); // Vertical axis
-        yield return static coordinates => (coordinates.x, -coordinates.y); // Horizontal axis
-        yield return static coordinates => (coordinates.y, coordinates.x); // Main diagonal
-        yield return static coordinates => (-coordinates.y, -coordinates.x); // Other diagonal
+        yield return static point => point; // Identity
+        yield return static point => new(-point.Y, point.X); // 90 deg
+        yield return static point => new(-point.X, -point.Y); // 180 deg
+        yield return static point => new(point.Y, -point.X); // 270 deg
+        yield return static point => new(-point.X, point.Y); // Vertical axis
+        yield return static point => new(point.X, -point.Y); // Horizontal axis
+        yield return static point => new(point.Y, point.X); // Main diagonal
+        yield return static point => new(-point.Y, -point.X); // Other diagonal
     }
 
-    private static (int x, int y) Translate((int x, int y) coordinates, int xTran, int YTran)
-        => (coordinates.x + xTran, coordinates.y + YTran);
+    private sealed record Coordinates(int X, int Y)
+    {
+        public static Coordinates operator +(Coordinates left, Coordinates right)
+            => new(left.X + right.X, left.Y + right.Y);
+
+        public static Coordinates operator -(Coordinates left, Coordinates right)
+            => new(left.X - right.X, left.Y - right.Y);
+    }
 }
