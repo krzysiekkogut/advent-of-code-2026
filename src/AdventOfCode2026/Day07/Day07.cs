@@ -9,115 +9,177 @@ public sealed class Day07
     public Point SolvePart1(string inputPath = DefaultInputPath) =>
         FindPoint("SHOVEL", inputPath);
 
+    public Point SolvePart2(string inputPath = DefaultInputPath) =>
+        FindPoint("X", inputPath);
+
     public Point FindPoint(string targetCode, string inputPath = DefaultInputPath)
     {
-        var points = ParsePoints(File.ReadLines(inputPath));
-        var queue = new Queue<string>();
-        var dependents = new Dictionary<string, List<(string Code, Instruction Instruction)>>(StringComparer.Ordinal);
+        var clues = File.ReadLines(inputPath).Select(ParseClue).ToArray();
+        var (equations, targetColumn) = BuildEquations(clues, targetCode);
+        var target = new Point();
+        target.Instructions.AddRange(clues
+            .Where(clue => clue.Code == targetCode)
+            .Select(clue => clue.Instruction));
 
-        foreach (var (code, point) in points)
+        if (SolveEquations(equations, targetColumn) is { } coordinates)
         {
-            foreach (var instruction in point.Instructions)
-            {
-                switch (instruction)
-                {
-                    case Direct direct:
-                        Resolve(code, direct.Coordinates);
-                        break;
-                    case Move move:
-                        AddDependent(move.ReferenceCode, code, move);
-                        break;
-                    case Between between:
-                        AddDependent(between.FirstCode, code, between);
-                        AddDependent(between.SecondCode, code, between);
-                        break;
-                }
-            }
+            (target.X, target.Y) = coordinates;
         }
 
-        var target = points[targetCode];
-        while (target.X is null && queue.TryDequeue(out var resolvedCode))
+        return target;
+    }
+
+    private static (List<double[]> Equations, int TargetColumn) BuildEquations(
+        (string Code, Instruction Instruction)[] clues, string targetCode)
+    {
+        var columns = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (var (code, instruction) in clues)
         {
-            if (!dependents.TryGetValue(resolvedCode, out var instructions))
+            AddColumn(code);
+            switch (instruction)
+            {
+                case Move move:
+                    AddColumn(move.ReferenceCode);
+                    break;
+                case Between between:
+                    AddColumn(between.FirstCode);
+                    AddColumn(between.SecondCode);
+                    break;
+            }
+
+        }
+
+        // Put the target last so forward elimination can isolate it directly.
+        var targetColumn = columns.Count;
+        columns.Add(targetCode, targetColumn);
+        var equations = new List<double[]>(clues.Length);
+        foreach (var (code, instruction) in clues)
+        {
+            var row = new double[columns.Count + 2];
+            switch (instruction)
+            {
+                case Direct direct:
+                    row[columns[code]] = 1;
+                    row[^2] = direct.Coordinates.X;
+                    row[^1] = direct.Coordinates.Y;
+                    break;
+                case Move move:
+                    row[columns[code]] += 1;
+                    row[columns[move.ReferenceCode]] -= 1;
+                    row[^2] = move.Vector.X;
+                    row[^1] = move.Vector.Y;
+                    break;
+                case Between between:
+                    row[columns[code]] += 2;
+                    row[columns[between.FirstCode]] -= 1;
+                    row[columns[between.SecondCode]] -= 1;
+                    break;
+            }
+
+            equations.Add(row);
+        }
+
+        return (equations, targetColumn);
+
+        void AddColumn(string code)
+        {
+            if (code != targetCode)
+            {
+                columns.TryAdd(code, columns.Count);
+            }
+        }
+    }
+
+    private static (int X, int Y)? SolveEquations(List<double[]> equations, int targetColumn)
+    {
+        // The last two columns carry the right-hand sides for X and Y.
+        var xColumn = targetColumn + 1;
+        var yColumn = targetColumn + 2;
+        const double pivotTolerance = 1e-10;
+        const double coordinateTolerance = 1e-6;
+        var nextRow = 0;
+        double[]? targetEquation = null;
+        for (var column = 0; column <= targetColumn && nextRow < equations.Count; column++)
+        {
+            var pivot = nextRow;
+            for (var rowIndex = nextRow + 1; rowIndex < equations.Count; rowIndex++)
+            {
+                if (Math.Abs(equations[rowIndex][column]) > Math.Abs(equations[pivot][column]))
+                {
+                    pivot = rowIndex;
+                }
+            }
+
+            if (Math.Abs(equations[pivot][column]) <= pivotTolerance)
             {
                 continue;
             }
 
-            foreach (var (code, instruction) in instructions)
+            (equations[nextRow], equations[pivot]) = (equations[pivot], equations[nextRow]);
+            var pivotRow = equations[nextRow++];
+            for (var rowIndex = nextRow; rowIndex < equations.Count; rowIndex++)
             {
-                switch (instruction)
+                var row = equations[rowIndex];
+                var factor = row[column] / pivotRow[column];
+                if (factor == 0)
                 {
-                    case Move move when points[resolvedCode] is { X: int x, Y: int y }:
-                        Resolve(code, (x + move.Vector.X, y + move.Vector.Y));
-                        break;
-                    case Between between when
-                        points.TryGetValue(between.FirstCode, out var first) &&
-                        first is { X: int firstX, Y: int firstY } &&
-                        points.TryGetValue(between.SecondCode, out var second) &&
-                        second is { X: int secondX, Y: int secondY }:
-                        Resolve(code, (
-                            (int)(((long)firstX + secondX) / 2),
-                            (int)(((long)firstY + secondY) / 2)));
-                        break;
+                    continue;
+                }
+
+                row[column] = 0;
+                for (var entry = column + 1; entry <= yColumn; entry++)
+                {
+                    row[entry] -= factor * pivotRow[entry];
                 }
             }
-        }
 
-        return target.X.HasValue
-            ? target
-            : throw new InvalidOperationException($"Could not resolve {targetCode} from the location instructions.");
-
-        void Resolve(string code, (int X, int Y) coordinates)
-        {
-            var point = points[code];
-            if (point.X.HasValue)
+            if (column == targetColumn)
             {
-                return;
+                targetEquation = pivotRow;
             }
-
-            (point.X, point.Y) = coordinates;
-            queue.Enqueue(code);
         }
 
-        void AddDependent(string referenceCode, string code, Instruction instruction)
+        if (targetEquation is null)
         {
-            if (!dependents.TryGetValue(referenceCode, out var instructions))
-            {
-                instructions = [];
-                dependents.Add(referenceCode, instructions);
-            }
-
-            instructions.Add((code, instruction));
+            return null;
         }
+
+        for (var rowIndex = nextRow; rowIndex < equations.Count; rowIndex++)
+        {
+            var row = equations[rowIndex];
+            if (Math.Abs(row[xColumn]) > coordinateTolerance || Math.Abs(row[yColumn]) > coordinateTolerance)
+            {
+                return null;
+            }
+        }
+
+        var x = targetEquation[xColumn] / targetEquation[targetColumn];
+        var y = targetEquation[yColumn] / targetEquation[targetColumn];
+        var roundedX = Math.Round(x);
+        var roundedY = Math.Round(y);
+        if (Math.Abs(roundedX - x) > coordinateTolerance || Math.Abs(roundedY - y) > coordinateTolerance ||
+            roundedX is < int.MinValue or > int.MaxValue || roundedY is < int.MinValue or > int.MaxValue)
+        {
+            return null;
+        }
+
+        return ((int)roundedX, (int)roundedY);
     }
 
-    private static Dictionary<string, Point> ParsePoints(IEnumerable<string> lines)
+    private static (string Code, Instruction Instruction) ParseClue(string line)
     {
-        var points = new Dictionary<string, Point>(StringComparer.Ordinal);
-        foreach (var line in lines)
+        var fields = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return fields switch
         {
-            var fields = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var (code, instruction) = fields switch
-            {
-                [var name, "is", "at", var coordinates] =>
-                    (name, (Instruction)new Direct(ParsePair(coordinates))),
-                [var name, "is", var vector, "from", var reference] =>
-                    (name, new Move(reference, ParsePair(vector))),
-                [var name, "is", "between", var first, "and", var second] =>
-                    (name, new Between(first, second)),
-                _ => throw new FormatException($"Invalid point instruction: {line}")
-            };
-
-            if (!points.TryGetValue(code, out var point))
-            {
-                point = new Point();
-                points.Add(code, point);
-            }
-
-            point.Instructions.Add(instruction);
-        }
-
-        return points;
+            [var name, "is", "at", var coordinates] =>
+                (name, new Direct(ParsePair(coordinates))),
+            [var name, "is", var vector, "from", var reference] =>
+                (name, new Move(reference, ParsePair(vector))),
+            [var name, "is", "between", var first, "and", var second] =>
+                (name, new Between(first, second)),
+            _ => throw new FormatException($"Invalid point instruction: {line}")
+        };
     }
 
     private static (int X, int Y) ParsePair(string text)
