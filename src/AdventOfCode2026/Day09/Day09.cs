@@ -120,4 +120,178 @@ public sealed class Day09
         bool IsInBounds(int row, int col) =>
             row >= 0 && row < grid.Length && col >= 0 && col < grid[row].Length;
     }
+
+    public long SolvePart2(string inputPath = DefaultInputPath)
+    {
+        var grid = File.ReadAllLines(inputPath);
+        var width = grid[0].Length;
+        var tiles = string.Concat(grid);
+        var trackCount = tiles.Count(tile => tile != '#');
+        var allowed = new int[tiles.Length];
+        var required = new int[tiles.Length];
+        var parent = new int[tiles.Length];
+        var segmentSize = new int[tiles.Length];
+        var pending = new Queue<int>();
+
+        for (var cell = 0; cell < tiles.Length; cell++)
+        {
+            parent[cell] = cell;
+            segmentSize[cell] = 1;
+            if (tiles[cell] != '#')
+            {
+                pending.Enqueue(cell);
+            }
+        }
+
+        // Register each shared edge once, from its left or upper tile.
+        for (var cell = 0; cell < tiles.Length; cell++)
+        {
+            foreach (var direction in Directions)
+            {
+                if (direction.Outgoing is not (East or South) ||
+                    Neighbor(cell, direction.Row, direction.Col) is not int neighbor ||
+                    !Allows(cell, direction.Outgoing) || !Allows(neighbor, direction.Incoming))
+                {
+                    continue;
+                }
+
+                allowed[cell] |= direction.Outgoing;
+                allowed[neighbor] |= direction.Incoming;
+                if (tiles[cell] != '.' || tiles[neighbor] != '.')
+                {
+                    Connect(cell, neighbor, direction.Outgoing, direction.Incoming);
+                }
+            }
+        }
+
+        while (true)
+        {
+            while (pending.TryDequeue(out var cell))
+            {
+                var possibleCount = System.Numerics.BitOperations.PopCount((uint)allowed[cell]);
+                var requiredCount = System.Numerics.BitOperations.PopCount((uint)required[cell]);
+                if (possibleCount < 2 || requiredCount > 2)
+                {
+                    throw new InvalidOperationException("A trace cannot have exactly two connections.");
+                }
+
+                foreach (var (row, col, outgoing, incoming) in Directions)
+                {
+                    if (((allowed[cell] & ~required[cell]) & outgoing) == 0)
+                    {
+                        continue;
+                    }
+
+                    var neighbor = Neighbor(cell, row, col)!.Value;
+                    if (requiredCount == 2)
+                    {
+                        Block(cell, neighbor, outgoing, incoming);
+                    }
+                    else if (possibleCount == 2)
+                    {
+                        Connect(cell, neighbor, outgoing, incoming);
+                        pending.Enqueue(neighbor);
+                    }
+                }
+            }
+
+            // Segment merges can change which edges close a loop anywhere on the board.
+            for (var cell = 0; cell < tiles.Length; cell++)
+            {
+                foreach (var (row, col, outgoing, incoming) in Directions)
+                {
+                    if (outgoing is not (East or South) || ((allowed[cell] & ~required[cell]) & outgoing) == 0)
+                    {
+                        continue;
+                    }
+
+                    var neighbor = Neighbor(cell, row, col)!.Value;
+                    var segment = FindSegment(cell);
+                    if (segment == FindSegment(neighbor) && segmentSize[segment] < trackCount)
+                    {
+                        Block(cell, neighbor, outgoing, incoming);
+                    }
+                }
+            }
+
+            if (pending.Count == 0)
+            {
+                break;
+            }
+        }
+
+        var costs = Tracks.Values.ToDictionary(track => track.Connections, track => track.Cost);
+        long total = 0;
+        for (var cell = 0; cell < tiles.Length; cell++)
+        {
+            if (tiles[cell] == '#')
+            {
+                continue;
+            }
+
+            if (segmentSize[FindSegment(cell)] != trackCount || !costs.TryGetValue(required[cell], out var cost))
+            {
+                throw new InvalidOperationException("The circuit could not be completed by deduction.");
+            }
+
+            total += cost * (1L + cell / width + 1000L * (cell % width));
+        }
+
+        return total;
+
+        int? Neighbor(int cell, int rowOffset, int colOffset)
+        {
+            var row = cell / width + rowOffset;
+            var col = cell % width + colOffset;
+            return row >= 0 && row < grid.Length && col >= 0 && col < width ? row * width + col : null;
+        }
+
+        bool Allows(int cell, int direction) =>
+            tiles[cell] == '.' ||
+            (Tracks.TryGetValue(tiles[cell], out var track) && (track.Connections & direction) != 0);
+
+        void Block(int cell, int neighbor, int outgoing, int incoming)
+        {
+            allowed[cell] &= ~outgoing;
+            allowed[neighbor] &= ~incoming;
+            pending.Enqueue(cell);
+            pending.Enqueue(neighbor);
+        }
+
+        void Connect(int cell, int neighbor, int outgoing, int incoming)
+        {
+            required[cell] |= outgoing;
+            required[neighbor] |= incoming;
+            var first = FindSegment(cell);
+            var second = FindSegment(neighbor);
+            if (first == second)
+            {
+                if (segmentSize[first] < trackCount)
+                {
+                    throw new InvalidOperationException("A segment closed before reaching every trace.");
+                }
+
+                return;
+            }
+
+            if (segmentSize[first] < segmentSize[second])
+            {
+                (first, second) = (second, first);
+            }
+
+            parent[second] = first;
+            segmentSize[first] += segmentSize[second];
+        }
+
+        int FindSegment(int cell)
+        {
+            while (parent[cell] != cell)
+            {
+                parent[cell] = parent[parent[cell]];
+                cell = parent[cell];
+            }
+
+            return cell;
+        }
+    }
 }

@@ -10,4 +10,10 @@ public sealed class Day09Tests
     {
         Assert.Equal(expected, new Day09().SolvePart1(inputPath));
     }
+
+    [Fact]
+    public void Part2_ReturnsExpectedAnswer()
+    {
+        Assert.Equal(8723706570L, new Day09().SolvePart2());
+    }
 }
