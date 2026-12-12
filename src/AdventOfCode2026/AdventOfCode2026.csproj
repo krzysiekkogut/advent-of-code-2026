@@ -17,5 +17,6 @@
     <None Update="Day09/Day09.in" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Day10/Day10.in" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Day11/Day11.in" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Day12/Day12.in" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
